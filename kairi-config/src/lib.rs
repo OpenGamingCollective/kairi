@@ -228,4 +228,10 @@ mod tests {
         let config = format!("{MINIMAL}[voting]\nwindow_hours = 0\n");
         assert!(Config::build(&config).is_err());
     }
+
+    #[test]
+    fn example_config_is_valid() {
+        let config = Config::build(include_str!("../../config.example.toml")).unwrap();
+        assert_eq!(config.github_trigger.triggers[0].workflow, "deploy.yml");
+    }
 }
