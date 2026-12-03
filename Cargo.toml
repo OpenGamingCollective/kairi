@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["kairi", "public-inbox", "voting"]
+members = ["kairi", "kairi-config", "public-inbox", "voting"]
 
 
 [workspace.package]
