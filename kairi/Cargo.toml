@@ -24,6 +24,9 @@ kameo_actors.workspace = true
 jiff.workspace = true
 thiserror.workspace = true
 percent-encoding.workspace = true
+axum.workspace = true
+octocrab.workspace = true
+reqwest = { workspace = true, features = ["json"] }
 
 kairi-config = { path = "../kairi-config" }
 public-inbox = { path = "../public-inbox" }
