@@ -1,4 +1,5 @@
 mod discord;
+mod github_trigger;
 mod public_inbox_mirror;
 mod public_inbox_reader;
 mod supervisor;
