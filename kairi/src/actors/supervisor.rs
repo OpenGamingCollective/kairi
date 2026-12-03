@@ -14,10 +14,12 @@ use strum::VariantArray;
 use crate::{
     actors::{
         discord::{DiscordActor, DiscordArgs},
+        github_trigger::{GithubTrigger, GithubTriggerArgs},
         public_inbox_mirror::{PublicInboxMirror, PublicInboxMirrorArgs},
         public_inbox_reader::PublicInboxReader,
         voting::Voting,
     },
+    platforms::github,
     types::MailingListEnum,
 };
 
@@ -78,6 +80,20 @@ impl Actor for Kairi {
             .restart_limit(5, Duration::from_secs(10))
             .spawn()
             .await;
+
+        if !args.config.github_trigger.listen.is_empty() {
+            let _github_trigger = GithubTrigger::supervise(
+                &actor_ref,
+                GithubTriggerArgs {
+                    config: args.config.github_trigger.clone(),
+                    github: github::app(&args.config.github)?,
+                },
+            )
+            .restart_policy(RestartPolicy::Permanent)
+            .restart_limit(5, Duration::from_secs(10))
+            .spawn()
+            .await;
+        }
 
         // Started last, since its commands talk to the other actors
         let discord = DiscordActor::supervise(
