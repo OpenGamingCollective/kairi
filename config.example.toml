@@ -1,0 +1,38 @@
+# Copy to config.toml and fill in
+
+# For these 3 sections, if you use *_path, that will be used over the other value
+[discord]
+token = ""
+token_path = ""
+
+[github]
+# The GitHub App kairi acts as
+app_id = 0
+pem_path = ""
+
+[typesafe]
+token = ""
+token_path = ""
+
+[voting]
+# JSON of the inventory's members and groups, votes can't be counted without it
+roster_path = ""
+internal_quorum = 0.5
+coalition_quorum = 0.5
+window_hours = 24
+
+[public_inbox]
+url = "https://lists.example.org"
+
+[github_trigger]
+# Address of `POST /trigger`, empty leaves it off
+listen = ""
+
+# A workflow listed in `sources` can run `workflow` on `branch` of `repository`
+[[github_trigger.triggers]]
+sources = [
+  "example-org/source-repo/.github/workflows/notify.yaml@refs/heads/main",
+]
+repository = "example-org/target-repo"
+workflow = "deploy.yml"
+branch = "main"
