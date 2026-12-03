@@ -20,6 +20,9 @@
           app_id = cfg.settings.github.appId;
           pem_path = cfg.settings.github.pemPath;
         };
+        github_trigger = {
+          inherit (cfg.settings.githubTrigger) listen triggers;
+        };
         voting = {
           roster_path = cfg.settings.voting.rosterPath;
           internal_quorum = cfg.settings.voting.internalQuorum;
@@ -116,6 +119,47 @@
                         lib.types.path
                       ];
                       default = "";
+                    };
+                  };
+                };
+              };
+              githubTrigger = lib.mkOption {
+                default = { };
+                type = lib.types.submodule {
+                  options = {
+                    listen = lib.mkOption {
+                      type = lib.types.str;
+                      default = "";
+                      example = "127.0.0.1:8090";
+                      description = "Address of `POST /trigger`, empty disables it";
+                    };
+                    triggers = lib.mkOption {
+                      default = [ ];
+                      type = lib.types.listOf (
+                        lib.types.submodule {
+                          options = {
+                            sources = lib.mkOption {
+                              type = lib.types.listOf lib.types.str;
+                              example = [
+                                "OpenGamingCollective/organization-governance/.github/workflows/notify-website.yaml@refs/heads/main"
+                              ];
+                            };
+                            repository = lib.mkOption {
+                              type = lib.types.str;
+                              example = "OpenGamingCollective/opengamingcollective.org";
+                              description = "The GitHub App needs Actions: write on it";
+                            };
+                            workflow = lib.mkOption {
+                              type = lib.types.str;
+                              example = "deploy.yml";
+                            };
+                            branch = lib.mkOption {
+                              type = lib.types.str;
+                              default = "main";
+                            };
+                          };
+                        }
+                      );
                     };
                   };
                 };

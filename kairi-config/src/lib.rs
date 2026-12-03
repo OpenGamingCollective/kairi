@@ -14,6 +14,8 @@ pub struct ConfigFile {
     pub voting: VotingConfig,
     #[serde(default)]
     pub public_inbox: PublicInboxConfig,
+    #[serde(default)]
+    pub github_trigger: GithubTriggerConfig,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -58,6 +60,22 @@ pub struct GithubConfigFile {
     pub pem_path: PathBuf,
 }
 
+#[derive(Debug, Default, Deserialize, Serialize, Clone)]
+#[serde(default)]
+pub struct GithubTriggerConfig {
+    pub listen: String,
+    pub triggers: Vec<Trigger>,
+}
+
+/// `sources` are `workflow_ref`s, e.g. `owner/repo/.github/workflows/notify.yml@refs/heads/main`
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct Trigger {
+    pub sources: Vec<String>,
+    pub repository: String,
+    pub workflow: String,
+    pub branch: String,
+}
+
 impl ConfigFile {
     pub fn build(file_content: &str) -> Result<Self> {
         toml::from_str(file_content).context("Failed to parse config")
@@ -77,6 +95,8 @@ pub struct Config {
     pub voting: VotingConfig,
     #[serde(default)]
     pub public_inbox: PublicInboxConfig,
+    #[serde(default)]
+    pub github_trigger: GithubTriggerConfig,
 }
 
 #[derive(Debug, Default, Deserialize, Serialize, Clone)]
@@ -145,6 +165,7 @@ impl Config {
             },
             voting,
             public_inbox: config_file.public_inbox,
+            github_trigger: config_file.github_trigger,
         })
     }
 }
@@ -177,6 +198,27 @@ mod tests {
         );
         assert_eq!(voting.policy.internal_quorum, 0.25);
         assert_eq!(voting.policy.coalition_quorum, 0.5);
+    }
+
+    #[test]
+    fn github_trigger_is_off_by_default() {
+        let github_trigger = Config::build(MINIMAL).unwrap().github_trigger;
+        assert!(github_trigger.listen.is_empty());
+        assert!(github_trigger.triggers.is_empty());
+    }
+
+    #[test]
+    fn github_triggers_are_read() {
+        let config = format!(
+            "{MINIMAL}[github_trigger]\nlisten = \"127.0.0.1:8090\"\n[[github_trigger.triggers]]\nsources = [\"o/a/.github/workflows/n.yml@refs/heads/main\"]\nrepository = \"o/web\"\nworkflow = \"deploy.yml\"\nbranch = \"main\"\n"
+        );
+        let github_trigger = Config::build(&config).unwrap().github_trigger;
+        assert_eq!(github_trigger.listen, "127.0.0.1:8090");
+        assert_eq!(
+            github_trigger.triggers[0].sources,
+            ["o/a/.github/workflows/n.yml@refs/heads/main"]
+        );
+        assert_eq!(github_trigger.triggers[0].workflow, "deploy.yml");
     }
 
     #[test]
