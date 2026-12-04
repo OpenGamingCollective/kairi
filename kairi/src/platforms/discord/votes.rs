@@ -440,21 +440,19 @@ mod tests {
     fn roster() -> Roster {
         Roster::parse(
             r#"{
-                "members": {
-                    "alice": { "email": "alice@example.org" },
-                    "bob": { "email": "bob@example.org" },
-                    "carol": { "email": "carol@example.org" },
-                    "dave": { "email": "dave@example.org" },
-                    "erin": { "email": "" },
-                    "frank": { "email": "frank@example.org" },
-                    "grace": { "email": "grace@example.org" },
-                    "heidi": { "email": "heidi@example.org" }
-                },
-                "groups": {
-                    "fyra": { "description": "Fyra Labs", "org": true, "members": ["alice", "bob"] },
-                    "nobara": { "description": "Nobara", "org": true, "members": ["frank", "grace", "heidi"] },
-                    "ublue": { "description": "Universal Blue", "org": true, "members": ["carol", "erin"] }
-                }
+                "alice": { "email": "alice@example.org" },
+                "bob": { "email": "bob@example.org" },
+                "carol": { "email": "carol@example.org" },
+                "dave": { "email": "dave@example.org" },
+                "erin": { "email": "" },
+                "frank": { "email": "frank@example.org" },
+                "grace": { "email": "grace@example.org" },
+                "heidi": { "email": "heidi@example.org" }
+            }"#,
+            r#"{
+                "fyra": { "description": "Fyra Labs", "org": true, "members": ["alice", "bob"] },
+                "nobara": { "description": "Nobara", "org": true, "members": ["frank", "grace", "heidi"] },
+                "ublue": { "description": "Universal Blue", "org": true, "members": ["carol", "erin"] }
             }"#,
         )
         .unwrap()

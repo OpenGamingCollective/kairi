@@ -1,29 +1,21 @@
 //! Members and organisations of the OGC, from the infra inventory
 //!
-//! The roster is both inventory files of the infra repo, as JSON:
-//!
-//! ```text
-//! nix eval --impure --json --expr '{
-//!   members = (import ./modules/inventory/members.nix { })._module.args.members;
-//!   groups = (import ./modules/inventory/groups.nix { })._module.args.groups;
-//! }'
-//! ```
+//! The roster is both inventory files of the infra repo, each as its own JSON file:
 //!
 //! ```json
-//! {
-//!   "members": { "<username>": { "email": "", "github": "" } },
-//!   "groups": { "<slug>": { "description": "", "org": true, "members": ["<username>"] } }
-//! }
+//! // members.json
+//! { "<username>": { "email": "", "github": "" } }
+//! // groups.json
+//! { "<slug>": { "description": "", "org": true, "members": ["<username>"] } }
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default)]
 pub struct Roster {
     members: BTreeMap<String, Member>,
-    #[serde(default)]
     groups: BTreeMap<String, Group>,
 }
 
@@ -60,8 +52,11 @@ pub struct Entity {
 }
 
 impl Roster {
-    pub fn parse(json: &str) -> serde_json::Result<Self> {
-        serde_json::from_str(json)
+    pub fn parse(members: &str, groups: &str) -> serde_json::Result<Self> {
+        Ok(Self {
+            members: serde_json::from_str(members)?,
+            groups: serde_json::from_str(groups)?,
+        })
     }
 
     /// Total number of members
@@ -144,33 +139,32 @@ impl Roster {
 mod tests {
     use super::*;
 
-    const ROSTER: &str = r#"{
-        "members": {
-            "alice": { "email": "Alice@Example.org", "github": "alice", "orgRole": "admin" },
-            "bob": { "email": "", "github": "" },
-            "carol": { "email": "carol@example.org" },
-            "dave": { "email": "dave@example.org" },
-            "erin": { "email": "erin@example.org" }
-        },
-        "groups": {
-            "kernel": { "description": "Kernel", "org": false, "members": ["dave"] },
-            "fyra": { "description": "Fyra Labs", "org": true, "members": ["alice", "bob"] },
-            "ublue": { "description": "", "org": true, "members": ["alice", "erin"] },
-            "zeta": { "description": "Zeta", "org": true, "members": ["bob"] },
-            "empty": { "description": "Empty", "org": true, "members": [] }
-        }
+    const MEMBERS: &str = r#"{
+        "alice": { "email": "Alice@Example.org", "github": "alice", "orgRole": "admin" },
+        "bob": { "email": "", "github": "" },
+        "carol": { "email": "carol@example.org" },
+        "dave": { "email": "dave@example.org" },
+        "erin": { "email": "erin@example.org" }
+    }"#;
+
+    const GROUPS: &str = r#"{
+        "kernel": { "description": "Kernel", "org": false, "members": ["dave"] },
+        "fyra": { "description": "Fyra Labs", "org": true, "members": ["alice", "bob"] },
+        "ublue": { "description": "", "org": true, "members": ["alice", "erin"] },
+        "zeta": { "description": "Zeta", "org": true, "members": ["bob"] },
+        "empty": { "description": "Empty", "org": true, "members": [] }
     }"#;
 
     #[test]
     fn organisations_are_the_groups_flagged_org() {
-        let entities = Roster::parse(ROSTER).unwrap().entities();
+        let entities = Roster::parse(MEMBERS, GROUPS).unwrap().entities();
         let names: Vec<&str> = entities.iter().map(|entity| &*entity.name).collect();
         assert_eq!(names, ["Fyra Labs", "ublue", "Unaffiliated"]);
     }
 
     #[test]
     fn members_outside_of_an_organisation_are_unaffiliated() {
-        let entities = Roster::parse(ROSTER).unwrap().entities();
+        let entities = Roster::parse(MEMBERS, GROUPS).unwrap().entities();
         let block = entities.last().unwrap();
         assert!(block.unaffiliated);
         // dave is only in a project
@@ -179,7 +173,7 @@ mod tests {
 
     #[test]
     fn a_member_only_belongs_to_their_first_organisation() {
-        let entities = Roster::parse(ROSTER).unwrap().entities();
+        let entities = Roster::parse(MEMBERS, GROUPS).unwrap().entities();
         assert!(entities[0].members.contains(&"alice".to_string()));
         assert_eq!(entities[1].members, ["erin"]);
         // bob was its only member, and bob can't vote
@@ -188,7 +182,7 @@ mod tests {
 
     #[test]
     fn members_are_found_by_their_email_whatever_its_case() {
-        let roster = Roster::parse(ROSTER).unwrap();
+        let roster = Roster::parse(MEMBERS, GROUPS).unwrap();
         assert_eq!(roster.member_of("alice@example.org"), Some("alice"));
         assert_eq!(roster.member_of(" CAROL@example.org "), Some("carol"));
         assert_eq!(roster.member_of("mallory@example.org"), None);
@@ -196,7 +190,7 @@ mod tests {
 
     #[test]
     fn a_missing_email_matches_nobody() {
-        let roster = Roster::parse(ROSTER).unwrap();
+        let roster = Roster::parse(MEMBERS, GROUPS).unwrap();
         assert_eq!(roster.member_of(""), None);
         assert_eq!(roster.member_count(), 5);
         assert_eq!(roster.eligible_count(), 4);
@@ -204,7 +198,7 @@ mod tests {
 
     #[test]
     fn invalid_json_errors() {
-        assert!(Roster::parse("not json").is_err());
-        assert!(Roster::parse("{}").is_err());
+        assert!(Roster::parse("not json", GROUPS).is_err());
+        assert!(Roster::parse(MEMBERS, "not json").is_err());
     }
 }

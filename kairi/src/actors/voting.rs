@@ -39,7 +39,7 @@ pub enum VotingError {
     #[error(transparent)]
     NotRunning(#[from] NotRunning),
 
-    #[error("no roster is configured, `voting.roster_path` is not set")]
+    #[error("no roster is configured, `voting.members_path` or `voting.groups_path` is not set")]
     NoRoster,
 
     #[error("the roster can't be read: {0}")]
@@ -144,15 +144,17 @@ impl Message<CountVotes> for Voting {
 
 impl Voting {
     async fn roster(&self) -> Result<Roster, VotingError> {
-        let path = self
-            .config
-            .roster_path
-            .as_ref()
-            .ok_or(VotingError::NoRoster)?;
-        let json = tokio::fs::read_to_string(path)
+        let (Some(members), Some(groups)) = (&self.config.members_path, &self.config.groups_path)
+        else {
+            return Err(VotingError::NoRoster);
+        };
+        let members = tokio::fs::read_to_string(members)
             .await
             .map_err(|error| VotingError::Roster(error.to_string()))?;
-        Roster::parse(&json).map_err(|error| VotingError::Roster(error.to_string()))
+        let groups = tokio::fs::read_to_string(groups)
+            .await
+            .map_err(|error| VotingError::Roster(error.to_string()))?;
+        Roster::parse(&members, &groups).map_err(|error| VotingError::Roster(error.to_string()))
     }
 
     async fn thread(&self, thread: &str, requested_by: &str) -> Result<Thread, VotingError> {

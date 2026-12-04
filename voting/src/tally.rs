@@ -183,18 +183,15 @@ mod tests {
             format!(r#""{name}": {{ "email": "{email}" }}"#)
         })
         .collect();
-        Roster::parse(&format!(
-            r#"{{
-                "members": {{ {} }},
-                "groups": {{
-                    "big": {{ "org": true, "members": ["big1", "big2", "big3", "big4"] }},
-                    "duo": {{ "org": true, "members": ["duo1", "duo2"] }},
-                    "solo": {{ "org": true, "members": ["solo1", "big1"] }},
-                    "project": {{ "org": false, "members": ["free1"] }}
-                }}
-            }}"#,
-            members.join(",")
-        ))
+        Roster::parse(
+            &format!("{{ {} }}", members.join(",")),
+            r#"{
+                "big": { "org": true, "members": ["big1", "big2", "big3", "big4"] },
+                "duo": { "org": true, "members": ["duo1", "duo2"] },
+                "solo": { "org": true, "members": ["solo1", "big1"] },
+                "project": { "org": false, "members": ["free1"] }
+            }"#,
+        )
         .unwrap()
     }
 
