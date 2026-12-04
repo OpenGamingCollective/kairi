@@ -5,6 +5,7 @@ use axum::{
     Router,
     extract::State,
     http::{HeaderMap, StatusCode, header::AUTHORIZATION},
+    response::{IntoResponse, Response},
     routing::post,
 };
 use kairi_config::{GithubTriggerConfig, Trigger};
@@ -80,16 +81,16 @@ impl Actor for GithubTrigger {
     }
 }
 
-async fn handle(State(endpoint): State<Arc<Endpoint>>, headers: HeaderMap) -> StatusCode {
+async fn handle(State(endpoint): State<Arc<Endpoint>>, headers: HeaderMap) -> Response {
     let Some(token) = headers
         .get(AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
     else {
-        return StatusCode::UNAUTHORIZED;
+        return StatusCode::UNAUTHORIZED.into_response();
     };
     let Ok(claims) = endpoint.verify(token).await else {
-        return StatusCode::UNAUTHORIZED;
+        return StatusCode::UNAUTHORIZED.into_response();
     };
 
     let mut status = StatusCode::FORBIDDEN;
@@ -104,11 +105,15 @@ async fn handle(State(endpoint): State<Arc<Endpoint>>, headers: HeaderMap) -> St
             }
             Err(error) => {
                 warn!(%error, workflow = %trigger.workflow, "workflow dispatch failed");
-                return StatusCode::BAD_GATEWAY;
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "workflow dispatch failed",
+                )
+                    .into_response();
             }
         }
     }
-    status
+    status.into_response()
 }
 
 impl Endpoint {
