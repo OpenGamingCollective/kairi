@@ -15,8 +15,9 @@ token = ""
 token_path = ""
 
 [voting]
-# JSON of the inventory's members and groups, votes can't be counted without it
-roster_path = ""
+# JSON of the inventory's members and groups, votes can't be counted without them
+members_path = ""
+groups_path = ""
 internal_quorum = 0.5
 coalition_quorum = 0.5
 window_hours = 24

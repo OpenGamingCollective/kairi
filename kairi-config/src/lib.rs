@@ -35,8 +35,10 @@ impl Default for PublicInboxConfig {
 #[derive(Debug, Default, Deserialize, Serialize, Clone)]
 #[serde(default)]
 pub struct VotingConfig {
-    /// Infra inventory JSON
-    pub roster_path: Option<PathBuf>,
+    /// Infra inventory members JSON
+    pub members_path: Option<PathBuf>,
+    /// Infra inventory groups JSON
+    pub groups_path: Option<PathBuf>,
     #[serde(flatten)]
     pub policy: Policy,
 }
@@ -145,8 +147,9 @@ impl Config {
         .to_string();
 
         let mut voting = config_file.voting;
-        // `roster_path = ""` leaves it unset
-        voting.roster_path = voting.roster_path.filter(|path| !path.is_empty());
+        // `members_path = ""` leaves it unset
+        voting.members_path = voting.members_path.filter(|path| !path.is_empty());
+        voting.groups_path = voting.groups_path.filter(|path| !path.is_empty());
         voting
             .policy
             .check()
@@ -180,7 +183,8 @@ mod tests {
     #[test]
     fn voting_defaults_to_half_quorums_without_a_roster() {
         let voting = Config::build(MINIMAL).unwrap().voting;
-        assert_eq!(voting.roster_path, None);
+        assert_eq!(voting.members_path, None);
+        assert_eq!(voting.groups_path, None);
         assert_eq!(voting.policy.internal_quorum, 0.5);
         assert_eq!(voting.policy.coalition_quorum, 0.5);
         assert_eq!(voting.policy.window_hours, 24);
@@ -189,13 +193,14 @@ mod tests {
     #[test]
     fn voting_settings_are_read() {
         let config = format!(
-            "{MINIMAL}[voting]\nroster_path = \"/run/kairi/roster.json\"\ninternal_quorum = 0.25\n"
+            "{MINIMAL}[voting]\nmembers_path = \"/run/members.json\"\ngroups_path = \"/run/groups.json\"\ninternal_quorum = 0.25\n"
         );
         let voting = Config::build(&config).unwrap().voting;
         assert_eq!(
-            voting.roster_path,
-            Some(PathBuf::from("/run/kairi/roster.json"))
+            voting.members_path,
+            Some(PathBuf::from("/run/members.json"))
         );
+        assert_eq!(voting.groups_path, Some(PathBuf::from("/run/groups.json")));
         assert_eq!(voting.policy.internal_quorum, 0.25);
         assert_eq!(voting.policy.coalition_quorum, 0.5);
     }

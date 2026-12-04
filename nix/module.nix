@@ -24,7 +24,8 @@
           inherit (cfg.settings.githubTrigger) listen triggers;
         };
         voting = {
-          roster_path = cfg.settings.voting.rosterPath;
+          members_path = cfg.settings.voting.membersPath;
+          groups_path = cfg.settings.voting.groupsPath;
           internal_quorum = cfg.settings.voting.internalQuorum;
           coalition_quorum = cfg.settings.voting.coalitionQuorum;
           window_hours = cfg.settings.voting.windowHours;
@@ -168,15 +169,25 @@
                 default = { };
                 type = lib.types.submodule {
                   options = {
-                    rosterPath = lib.mkOption {
+                    membersPath = lib.mkOption {
                       type = lib.types.oneOf [
                         lib.types.str
                         lib.types.path
                       ];
                       default = "";
                       description = ''
-                        JSON of the members and groups of the inventory, as
-                        `{ members = { ... }; groups = { ... }; }`.
+                        JSON of the members of the inventory.
+                        Votes can't be counted without it
+                      '';
+                    };
+                    groupsPath = lib.mkOption {
+                      type = lib.types.oneOf [
+                        lib.types.str
+                        lib.types.path
+                      ];
+                      default = "";
+                      description = ''
+                        JSON of the groups of the inventory.
                         Votes can't be counted without it
                       '';
                     };
