@@ -148,7 +148,7 @@
                             repository = lib.mkOption {
                               type = lib.types.str;
                               example = "OpenGamingCollective/opengamingcollective.org";
-                              description = "The GitHub App needs Actions: write on it";
+                              description = "The target GitHub repository";
                             };
                             workflow = lib.mkOption {
                               type = lib.types.str;
