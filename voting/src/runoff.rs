@@ -52,7 +52,7 @@ pub(crate) fn runoff(
             .map(|option| {
                 let backing = ballots.iter().zip(&choices);
                 let score = backing.filter(|(_, (_, choice))| *choice == Some(*option));
-                (*option, score.map(|((_, _, share), _)| share).sum())
+                (*option, score.fold(0.0, |sum, ((_, _, share), _)| sum + share))
             })
             .collect();
         let mut round = Round {
